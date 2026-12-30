@@ -1,132 +1,89 @@
 # AI4I Machine Failure Classification
 
-A Machine Learning Project for Predictive Maintenance
+A reproducible baseline study of machine-failure classification for predictive maintenance using the AI4I 2020 dataset.
 
-## 1. Project Overview
+## Project overview
 
-This project aims to predict machine failures using sensor measurements and machine learning classification algorithms.
-
-The objective is to develop models that can identify potential machine failures based on operational data and compare their predictive performance.
-
-Three machine learning algorithms are implemented and evaluated:
+This project compares three binary classifiers using five sensor measurements:
 
 - Logistic Regression
 - Decision Tree
 - Random Forest
 
-The project focuses on binary classification and the challenges of imbalanced datasets in predictive maintenance.
+The dataset is synthetic. Its `Machine failure` target is imbalanced, so model comparison includes precision, recall, F1-score, and confusion matrices rather than relying on accuracy alone.
 
-## 2. Dataset
+## Dataset
 
-This project uses the AI4I 2020 Predictive Maintenance Dataset from the UCI Machine Learning Repository.
+The project uses the AI4I 2020 Predictive Maintenance Dataset from the UCI Machine Learning Repository.
 
-**Dataset Information:**
-- Total records: 10,000
-- Total original attributes: 14
+- Records: 10,000
+- Original columns: 14
 - Normal operation records: 9,661
 - Machine failure records: 339
+- Selected features: air temperature, process temperature, rotational speed, torque, and tool wear
+- Target: `Machine failure` (0 = no failure, 1 = failure)
 
-The dataset is synthetic and designed to simulate predictive maintenance scenarios in industrial environments.
+Source: [UCI Machine Learning Repository — AI4I 2020 Predictive Maintenance Dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance)
 
-**Dataset Source:**  
-[UCI Machine Learning Repository - AI4I 2020 Predictive Maintenance Dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance)
+DOI: 10.24432/C5HS5C
 
-**DOI:** 10.24432/C5HS5C
+## Requirements and setup
 
-### Selected Features
+The checked-in dependency versions were used for the reproducibility run described below. That run used Python 3.14.0.
 
-Five sensor features were selected for model training:
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
 
-- Air temperature [K]
-- Process temperature [K]
-- Rotational speed [rpm]
-- Torque [Nm]
-- Tool wear [min]
+On Windows, activate the environment with:
 
-### Target Variable
+```powershell
+.venv\Scripts\activate
+```
 
-The target variable is `Machine failure`.
+## Run the analysis
 
-- 0: No machine failure
-- 1: Machine failure
+Run from the repository root:
 
-## 3. Data Preprocessing
+```bash
+python -m src.main
+```
 
-The following preprocessing steps were performed:
+The command reads `data/raw/ai4i2020.csv` relative to the project files, prints validation and test metrics, and saves both plots under `reports/figures/`. It creates the output directory if needed. To choose paths explicitly:
 
-- Selected five sensor features.
-- Separated input features (X) and target variable (y).
-- Split the dataset into training, validation, and test sets.
-- Used stratified sampling to preserve class proportions.
-- Applied StandardScaler to Logistic Regression features.
-- Used class weighting to address class imbalance.
+```bash
+python -m src.main --data-path data/raw/ai4i2020.csv --output-dir reports/figures --no-show
+```
 
-### Dataset Splitting
+Use `--show-plots` to open the generated charts interactively. The data and output paths are resolved from the module or the supplied arguments, not from the shell's current directory.
 
-The dataset was divided into three subsets:
+## Tests
 
-| Dataset | Percentage |
-|---|---:|
-| Training | 60% |
-| Validation | 20% |
-| Test | 20% |
+Run the automated tests from the repository root:
 
-StandardScaler was fitted only on the training data and then applied to validation and test data to prevent data leakage during scaling.
+```bash
+python -m unittest discover -s tests -v
+```
 
-Decision Tree and Random Forest models were trained using the original, unscaled features.
+The tests cover the command-line entry point, running from outside the repository root, creation of a nested output directory, root-relative data loading, stratified split sizes, and preservation of the originally reported test metrics.
 
-## 4. Machine Learning Models
+## Data preparation and evaluation protocol
 
-### 4.1 Logistic Regression
+The data is split with stratification into 60% training, 20% validation, and 20% test data using `random_state=42`. The Logistic Regression scaler is fitted only on the training partition and then applied to validation and test data. Decision Tree and Random Forest use the original, unscaled features.
 
-- Maximum iterations: 1000
-- Class weighting: balanced
-- Feature scaling: StandardScaler
+Model settings are kept as in the original experiment:
 
-### 4.2 Decision Tree
+- Logistic Regression: `max_iter=1000`, `class_weight="balanced"`
+- Decision Tree: `class_weight="balanced"`, `random_state=42`
+- Random Forest: `n_estimators=100`, `class_weight="balanced"`, `random_state=42`, `n_jobs=-1`
 
-- Class weighting: balanced
-- Random state: 42
-- Feature scaling: Not required
+Threshold checks for Logistic Regression (0.50, 0.40, and 0.30) are reported on the validation set only. Decision Tree and Random Forest validation results use 0.50. The final test report uses the unchanged 0.50 threshold for all three models. Test metrics are calculated for reporting; the script does not select a model or threshold from test results.
 
-### 4.3 Random Forest
+## Previously reported results
 
-- Number of trees: 100
-- Class weighting: balanced
-- Random state: 42
-- Parallel processing: enabled
-
-## 5. Decision Threshold Selection
-
-Different decision thresholds were investigated using the validation dataset.
-
-The evaluated thresholds were:
-
-- 0.50
-- 0.40
-- 0.30
-
-The final threshold was set to 0.50 for all three models in the reported test comparison.
-
-Threshold selection is important because lowering the threshold can increase failure detection (Recall), but it can also increase false alarms.
-
-## 6. Model Evaluation
-
-The models were evaluated using the following classification metrics:
-
-- Accuracy
-- Precision
-- Recall
-- F1-Score
-- Confusion Matrix
-
-These metrics provide different perspectives on model performance, particularly because the dataset contains significantly more normal operating records than failure records.
-
-## 7. Results
-
-All three models were evaluated on the test dataset using a decision threshold of 0.50.
-
-### Model Performance Comparison
+The original reported test results and confusion matrices are retained unchanged. Running the refactored pipeline in the checked environment (Python 3.14.0 and the pinned dependencies) reproduced the values below.
 
 | Model | Accuracy (%) | Precision (%) | Recall (%) | F1-Score (%) |
 |:---|---:|---:|---:|---:|
@@ -134,104 +91,63 @@ All three models were evaluated on the test dataset using a decision threshold o
 | Decision Tree | 97.15 | 57.97 | 58.82 | 58.39 |
 | Random Forest | 97.55 | 63.01 | 67.65 | 65.25 |
 
-### Confusion Matrices
+Confusion matrices use the order `[[TN, FP], [FN, TP]]`:
 
-**Logistic Regression**
-
-```text
-[[1604  328]
- [  13   55]]
-```
-
-**Decision Tree**
+Logistic Regression:
 
 ```text
-[[1903   29]
- [  28   40]]
+[[1604, 328], [13, 55]]
 ```
 
-**Random Forest**
+Decision Tree:
 
 ```text
-[[1905   27]
- [  22   46]]
+[[1903, 29], [28, 40]]
 ```
 
-### Model Performance Visualization
+Random Forest:
 
-![Model Performance Comparison](reports/figures/model_metrics_comparision.png)
-
-## 8. Key Findings
-
-The experimental results show that:
-
-- Random Forest achieved the highest Accuracy (97.55%).
-- Random Forest achieved the highest Precision (63.01%).
-- Random Forest achieved the highest F1-Score (65.25%).
-- Logistic Regression achieved the highest Recall (80.88%).
-- Decision Tree provided a different balance between false alarms and missed failures.
-
-Random Forest provided the best overall balance between Precision and Recall among the evaluated models.
-
-However, Logistic Regression detected a larger proportion of actual machine failures.
-
-This demonstrates that model selection depends not only on overall accuracy but also on the operational cost of false alarms and missed failures.
-
-## 9. Limitations
-
-- The dataset is synthetic and does not represent direct measurements from a specific industrial facility.
-- The results may differ when models are applied to real industrial sensor data.
-- The dataset has a significant class imbalance.
-- The appropriate decision threshold depends on the operational costs of false alarms and missed failures.
-- The test dataset was inspected during development. Therefore, the reported results should be considered exploratory rather than a final evaluation on a completely untouched independent test dataset.
-
-## 10. Technologies Used
-
-- Python
-- Pandas
-- NumPy
-- Matplotlib
-- Scikit-learn
-- PyCharm
-- Git and GitHub
-
-### Python Dependencies
-
-The required libraries can be installed using:
-
-```bash
-pip install pandas numpy matplotlib scikit-learn
+```text
+[[1905, 27], [22, 46]]
 ```
 
-## 11. Project Structure
+![Model performance comparison](reports/figures/model_metrics_comparison.png)
+
+The project history states that the test set was inspected during development. These values should therefore be treated as exploratory results, not as a final independent estimate on a previously untouched test set. The reproducibility run confirms the existing outputs; it does not remove that limitation.
+
+## Generated figures
+
+The analysis writes these files to the selected output directory:
+
+- `machine_failure_distribution.png`
+- `model_metrics_comparison.png`
+
+## Limitations
+
+- AI4I 2020 is synthetic and is not a direct measurement from a particular industrial facility.
+- The failure class is a small minority of the dataset; false alarms and missed failures have different operational costs.
+- The recorded test-set results are exploratory because the test set was inspected during development.
+- A real deployment would require validation with representative industrial data and an agreed operating-cost threshold.
+
+## Project structure
 
 ```text
 ai4i-machine-failure-classification/
-│
+├── .gitignore
+├── README.md
+├── requirements.txt
 ├── data/
 │   └── raw/
 │       └── ai4i2020.csv
-│
 ├── reports/
 │   └── figures/
+│       ├── machine_failure_distribution.png
 │       └── model_metrics_comparison.png
-│
 ├── src/
-│   └── data.analysis.py
-│
-└── README.md
+│   ├── __init__.py
+│   ├── data_analysis.py
+│   └── main.py
+└── tests/
+    ├── test_cli.py
+    └── test_data_analysis.py
 ```
-
-## 12. Conclusion
-
-This project explored machine failure classification using three supervised machine learning algorithms.
-
-The experiments demonstrated the importance of model evaluation, decision threshold selection, and handling class imbalance in predictive maintenance problems.
-
-Random Forest achieved the highest F1-Score, while Logistic Regression achieved the highest Recall.
-
-The project provides a practical foundation for further exploration of machine learning applications in industrial predictive maintenance.
-
----
-
-**Project Status:** Initial Version Completed
