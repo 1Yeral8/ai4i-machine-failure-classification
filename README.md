@@ -34,7 +34,7 @@ The checked-in dependency versions were used for the reproducibility run describ
 ```bash
 python3.14 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 ```
 
 On Windows, activate the environment with:
@@ -57,17 +57,28 @@ The command reads `data/raw/ai4i2020.csv` relative to the project files, prints 
 python -m src.main --data-path data/raw/ai4i2020.csv --output-dir reports/figures --no-show
 ```
 
-Use `--show-plots` to open the generated charts interactively. The data and output paths are resolved from the module or the supplied arguments, not from the shell's current directory.
+Use `--show-plots` to open the generated charts interactively. Default paths are rooted at the project. Explicit absolute paths are used as-is; explicit relative `--data-path` and `--output-dir` values are resolved from the repository root, independent of the shell's current directory.
 
-## Tests
-
-Run the automated tests from the repository root:
+To invoke the script directly from another working directory, use its absolute path:
 
 ```bash
-python -m unittest discover -s tests -v
+python /path/to/ai4i-machine-failure-classification/src/main.py \
+  --data-path data/raw/ai4i2020.csv \
+  --output-dir reports/figures --no-show
 ```
 
-The tests cover the command-line entry point, running from outside the repository root, creation of a nested output directory, root-relative data loading, stratified split sizes, and preservation of the originally reported test metrics.
+## Tests and lint
+
+Install the development dependencies with the setup command above, then run the same checks as CI from the repository root:
+
+```bash
+python -m ruff check src tests
+python -m unittest discover -s tests -v
+python -m compileall -q src tests
+python -m pip check
+```
+
+The tests cover the command-line entry point, running from outside the repository root with relative repository-root paths, creation of a nested output directory, stratified split sizes, and preservation of the originally reported test metrics.
 
 ## Data preparation and evaluation protocol
 
@@ -133,8 +144,13 @@ The analysis writes these files to the selected output directory:
 
 ```text
 ai4i-machine-failure-classification/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── .gitignore
 ├── README.md
+├── pyproject.toml
+├── requirements-dev.txt
 ├── requirements.txt
 ├── data/
 │   └── raw/

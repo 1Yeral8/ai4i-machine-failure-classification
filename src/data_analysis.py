@@ -21,7 +21,6 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATA_PATH = PROJECT_ROOT / "data" / "raw" / "ai4i2020.csv"
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "reports" / "figures"
@@ -36,6 +35,15 @@ TARGET_COLUMN = "Machine failure"
 RANDOM_STATE = 42
 FINAL_THRESHOLD = 0.50
 VALIDATION_THRESHOLDS = (0.50, 0.40, 0.30)
+
+
+def resolve_project_path(path: str | Path) -> Path:
+    """Resolve absolute paths directly and relative paths from the repository root."""
+
+    candidate = Path(path).expanduser()
+    if not candidate.is_absolute():
+        candidate = PROJECT_ROOT / candidate
+    return candidate.resolve()
 
 
 @dataclass(frozen=True)
@@ -53,7 +61,11 @@ class DataSplits:
 def load_dataset(data_path: str | Path | None = None) -> pd.DataFrame:
     """Load the bundled dataset, independent of the current working directory."""
 
-    path = Path(data_path) if data_path is not None else DEFAULT_DATA_PATH
+    path = (
+        resolve_project_path(data_path)
+        if data_path is not None
+        else DEFAULT_DATA_PATH
+    )
     if not path.is_file():
         raise FileNotFoundError(f"Dataset not found: {path}")
 
@@ -193,7 +205,7 @@ def plot_failure_distribution(
 ) -> Path:
     """Save the class distribution chart, creating its output directory."""
 
-    destination = Path(output_dir)
+    destination = resolve_project_path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     counts = dataframe[TARGET_COLUMN].value_counts().reindex([0, 1], fill_value=0)
 
@@ -225,7 +237,7 @@ def plot_model_comparison(
 ) -> Path:
     """Save the metric comparison chart under the correctly spelled name."""
 
-    destination = Path(output_dir)
+    destination = resolve_project_path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     metrics = comparison.set_index("Model")[
         ["Precision (%)", "Recall (%)", "F1-Score (%)"]
@@ -319,7 +331,11 @@ def run_analysis(
     print("\nTest-set model comparison (threshold fixed at 0.50):")
     print(comparison.round(2).to_string(index=False))
 
-    destination = Path(output_dir) if output_dir is not None else DEFAULT_OUTPUT_DIR
+    destination = (
+        resolve_project_path(output_dir)
+        if output_dir is not None
+        else DEFAULT_OUTPUT_DIR
+    )
     destination.mkdir(parents=True, exist_ok=True)
     artifacts = (
         plot_failure_distribution(dataframe, destination, show=show_plots),

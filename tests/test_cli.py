@@ -1,9 +1,9 @@
-from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
-
+from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,12 +26,15 @@ class EntryPointTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as output_parent:
             with tempfile.TemporaryDirectory() as working_dir:
                 output_dir = Path(output_parent) / "nested" / "figures"
+                relative_output_dir = os.path.relpath(output_dir, PROJECT_ROOT)
                 result = subprocess.run(
                     [
                         sys.executable,
                         str(PROJECT_ROOT / "src" / "main.py"),
+                        "--data-path",
+                        "data/raw/ai4i2020.csv",
                         "--output-dir",
-                        str(output_dir),
+                        relative_output_dir,
                         "--no-show",
                     ],
                     cwd=working_dir,

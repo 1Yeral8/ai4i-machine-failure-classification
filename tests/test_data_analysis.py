@@ -1,7 +1,7 @@
 import os
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
 from src.data_analysis import (
     DEFAULT_DATA_PATH,
@@ -28,6 +28,17 @@ class DataAnalysisTests(unittest.TestCase):
         self.assertEqual(DEFAULT_DATA_PATH, expected_data_path)
         self.assertEqual(len(dataframe), 10_000)
         self.assertNotIn(TARGET_COLUMN, FEATURE_COLUMNS)
+
+    def test_explicit_relative_dataset_path_is_project_root_relative(self):
+        original_directory = Path.cwd()
+        try:
+            with tempfile.TemporaryDirectory() as temporary_directory:
+                os.chdir(temporary_directory)
+                dataframe = load_dataset("data/raw/ai4i2020.csv")
+        finally:
+            os.chdir(original_directory)
+
+        self.assertEqual(len(dataframe), 10_000)
 
     def test_split_is_stratified_disjoint_and_keeps_original_proportions(self):
         dataframe = load_dataset()
